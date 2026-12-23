@@ -205,7 +205,7 @@ app.include_router(mutual.router, prefix="/api")
 # Rutas básicas de la API
 # ================================================================
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 async def root():
     index = os.path.join(os.path.dirname(__file__), "..", "static", "index.html")
     if os.path.isfile(index):

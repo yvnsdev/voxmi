@@ -105,16 +105,10 @@ class MutualBaseService:
 
     def get_estado_empresa(self, org_id: str) -> Dict[str, Any]:
         """Obtiene estado completo de una empresa"""
-        try:
-            agentes = self._get_agentes_objetos(org_id)
-            igr = self._calcular_igr_promedio(agentes)
-            iep = self._calcular_iep_promedio(agentes)
-            n_agentes = len(agentes)
-        except Exception as e:
-            print(f"[MUTUAL] Error obteniendo estado de empresa {org_id}: {e}")
-            igr = 0.0
-            iep = 0.0
-            n_agentes = 0
+        agentes = self._get_agentes_objetos(org_id)
+        igr = self._calcular_igr_promedio(agentes)
+        iep = self._calcular_iep_promedio(agentes)
+        n_agentes = len(agentes)
 
         p_evento = self._calcular_p_evento(igr)
 

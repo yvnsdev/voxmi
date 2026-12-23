@@ -3,8 +3,6 @@
 import sqlite3
 from app.core.db import connect
 import os
-import json
-import random
 import pandas as pd # Importar pandas
 import numpy as np # Importar numpy para np.nan
 from typing import List, Dict, Any, Optional
@@ -215,21 +213,7 @@ class TrabajadorAdapter:
         #    para coincidir con DIMENSIONES_IEP en
         #    personalizar_pesos() línea 162
         cursor.execute('''
-            SELECT
-                ct_puntaje  AS CT,
-                em_puntaje  AS EM,
-                dp_puntaje  AS DP,
-                rc_puntaje  AS RC,
-                cr_puntaje  AS CR,
-                ql_puntaje  AS QL,
-                cm_puntaje  AS CM,
-                it_puntaje  AS IT,
-                tv_puntaje  AS TV,
-                cj_puntaje  AS CJ,
-                vu_puntaje  AS VU,
-                va_puntaje  AS VA,
-                ghq12_score AS GHQ12
-            FROM ceal_sm_respuesta
+            SELECT * FROM ceal_sm_respuesta
             WHERE aplicacion_id = ?
         ''', (aplicacion_id,))
 
@@ -244,7 +228,13 @@ class TrabajadorAdapter:
             # el personalizador manejará la normalización a la suma objetivo.
 
             # Convertir todos los puntajes a float y manejar None
-            processed_row = {k: float(v) if v is not None else np.nan for k, v in row_dict.items()}
+            dimensiones = ['CT', 'EM', 'DP', 'RC', 'CR', 'QL', 'CM', 'IT', 'TV', 'CJ', 'VU', 'VA']
+            processed_row = {}
+            for dimension in dimensiones:
+                valor = row_dict.get(f'{dimension.lower()}_puntaje')
+                processed_row[dimension] = float(valor) if valor is not None else np.nan
+            if row_dict.get('ghq12_score') is not None:
+                processed_row['GHQ12'] = float(row_dict['ghq12_score'])
             data.append(processed_row)
         conn.close() # Moved conn.close() outside the loop
         df_ceal = pd.DataFrame(data)
@@ -275,20 +265,21 @@ class TrabajadorAdapter:
         """
         Obtiene dimensiones CEAL-SM desde ceal_sm_dimension_normativo.
         Usa pct_riesgo_alto para calcular puntaje en escala 1-4.
-        Si no hay datos, genera dimensiones sintéticas.
+        Si no hay datos, devuelve un mapa vacío para usar el generador del motor.
         """
-        import json
-
         conn = connect(self.db_path)
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
 
         cursor.execute("""
-            SELECT DISTINCT a.id
+            SELECT a.id
             FROM ceal_sm_aplicacion a
-            JOIN ceal_sm_dimension_normativo d ON a.id = d.aplicacion_id
             WHERE a.organizacion_id = ?
-            ORDER BY a.fecha_aplicacion DESC
+              AND EXISTS (
+                  SELECT 1 FROM ceal_sm_dimension_normativo d
+                  WHERE d.aplicacion_id = a.id
+              )
+            ORDER BY a.fecha_aplicacion DESC, a.id DESC
             LIMIT 1
         """, (org_id,))
 
@@ -296,7 +287,7 @@ class TrabajadorAdapter:
         if not app_row:
             print(f"[ADAPTER] ⚠️ No hay dimensión normativa para org {org_id}")
             conn.close()
-            return self._generar_dimensiones_sinteticas(org_id)
+            return {}
 
         aplicacion_id = app_row["id"]
 
@@ -322,7 +313,7 @@ class TrabajadorAdapter:
         if not dims:
             print(f"[ADAPTER] ⚠️ No hay dimensiones en ceal_sm_dimension_normativo para org {org_id}")
             conn.close()
-            return self._generar_dimensiones_sinteticas(org_id)
+            return {}
 
         cursor.execute("""
             SELECT id FROM centro_costo
@@ -338,110 +329,3 @@ class TrabajadorAdapter:
 
         print(f"[ADAPTER] Dimensiones normativas cargadas para {len(dims_por_centro)} centros desde aplicación {aplicacion_id}")
         return dims_por_centro
-
-    def _generar_dimensiones_sinteticas(self, org_id: str) -> Dict[str, Dict[str, float]]:
-        """
-        Genera dimensiones sintéticas para trabajadores basadas en datos reales.
-        Usa la distribución de perfiles y datos de la organización.
-        """
-        import random
-        import sqlite3
-        
-        # Obtener todos los trabajadores de la organización
-        conn = connect(self.db_path)
-        conn.row_factory = sqlite3.Row
-        cursor = conn.cursor()
-        
-        cursor.execute("""
-            SELECT 
-                t.id,
-                t.centro_costo_id,
-                c.nombre as centro_nombre,
-                c.carga_base
-            FROM trabajador t
-            JOIN centro_costo c ON t.centro_costo_id = c.id
-            WHERE t.organizacion_id = ? AND t.activo = 1
-        """, (org_id,))
-        
-        trabajadores = cursor.fetchall()
-        conn.close()
-        
-        if not trabajadores:
-            print(f"[ADAPTER] ⚠️ No hay trabajadores para org {org_id}")
-            return {}
-        
-        # Dimensiones base por tipo de centro/perfil
-        perfiles_base = {
-            'terreno': {
-                'seguridad': 0.35,
-                'salud': 0.40,
-                'normativo': 0.30,
-                'social': 0.50,
-                'psicosocial': 0.55
-            },
-            'callcenter': {
-                'seguridad': 0.70,
-                'salud': 0.45,
-                'normativo': 0.60,
-                'social': 0.65,
-                'psicosocial': 0.70
-            },
-            'bodega': {
-                'seguridad': 0.40,
-                'salud': 0.50,
-                'normativo': 0.35,
-                'social': 0.45,
-                'psicosocial': 0.50
-            },
-            'oficina': {
-                'seguridad': 0.75,
-                'salud': 0.60,
-                'normativo': 0.65,
-                'social': 0.60,
-                'psicosocial': 0.55
-            }
-        }
-        
-        # Usar semilla fija por organización para reproducibilidad
-        seed = hash(org_id) % 2**32
-        random.seed(seed)
-        
-        dims_por_trabajador = {}
-        
-        for t in trabajadores:
-            trabajador_id = t['id']
-            centro_id = t['centro_costo_id']
-            centro_nombre = t['centro_nombre'] or ''
-            carga_base = t['carga_base'] or 0.5
-            
-            # Determinar perfil basado en el nombre del centro
-            perfil_key = 'oficina'
-            nombre_lower = centro_nombre.lower()
-            if 'terreno' in nombre_lower or 'terren' in nombre_lower or 'campo' in nombre_lower:
-                perfil_key = 'terreno'
-            elif 'call' in nombre_lower or 'contacto' in nombre_lower:
-                perfil_key = 'callcenter'
-            elif 'bodega' in nombre_lower or 'logistica' in nombre_lower or 'almacen' in nombre_lower:
-                perfil_key = 'bodega'
-            
-            base = perfiles_base.get(perfil_key, perfiles_base['oficina'])
-            
-            # Variación individual aleatoria (±15%)
-            variacion = 0.15
-            
-            dims = {}
-            for dim, valor_base in base.items():
-                # Ajustar por carga base del centro
-                ajuste_carga = (carga_base - 0.5) * 0.1
-                
-                # Variación individual
-                variacion_individual = random.uniform(-variacion, variacion)
-                
-                # Calcular valor final (entre 0.1 y 0.95)
-                valor = max(0.1, min(0.95, valor_base + ajuste_carga + variacion_individual))
-                dims[dim] = round(valor, 4)
-            
-            dims_por_trabajador[trabajador_id] = dims
-        
-        print(f"[ADAPTER] Dimensiones sintéticas generadas para {len(dims_por_trabajador)} trabajadores en org {org_id}")
-        return dims_por_trabajador

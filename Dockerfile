@@ -60,7 +60,7 @@ EXPOSE 8000
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=90s --retries=3 \
-    CMD curl -f http://localhost:8000/health || exit 1
+    CMD curl -f "http://localhost:${PORT:-8000}/health" || exit 1
 
 # Entrypoint: inicializa BD + datos demo + arranca gunicorn con soporte async (WebSocket)
 ENTRYPOINT ["/app/entrypoint.sh"]

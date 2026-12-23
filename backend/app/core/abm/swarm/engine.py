@@ -166,7 +166,7 @@ class SimulationEngine:
                     print(f"[ENGINE] ✅ Trabajador {trabajador_id[:8]}... usando dimensiones individuales")
             else:
                 # Fallback: usar dimensiones del centro
-                dims_reales = dims_por_centro.get(centro_id, dims_promedio)
+                dims_reales = dims_por_centro.get(centro_id, dims_promedio) if dims_por_centro else generador.generar(perfil)
                 agentes_con_fallback += 1
                 if agentes_con_fallback <= 3:
                     print(f"[ENGINE] ⚠️ Fallback: Trabajador {trabajador_id[:8] if trabajador_id else 'sin_id'}... usando dimensiones de centro")
