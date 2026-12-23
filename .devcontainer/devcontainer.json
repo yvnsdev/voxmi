@@ -1,0 +1,50 @@
+{
+  "name": "VoxMi Demo-prod-swarn",
+  "dockerComposeFile": "../docker-compose.yml",
+  "service": "voxmi-app",
+  "workspaceFolder": "/app",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": {
+      "label": "VoxMi App (API + Frontend + WebSocket Swarm)",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        // Docker y contenedores
+        "ms-azuretools.vscode-docker",
+        "ms-vscode-remote.remote-containers",
+        // Python
+        "ms-python.python",
+        "ms-python.pylance",
+        "ms-python.debugpy",
+        // Frontend JS/React
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "dsznajder.es7-react-js-snippets",
+        "bradlc.vscode-tailwindcss",
+        // Git
+        "mhutchie.git-graph",
+        "eamodio.gitlens",
+        // API / HTTP testing
+        "humao.rest-client",
+        // Productividad
+        "christian-kohler.path-intellisense",
+        "streetsidesoftware.code-spell-checker",
+        "streetsidesoftware.code-spell-checker-spanish"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "[python]": {
+          "editor.defaultFormatter": "ms-python.pylance"
+        }
+      }
+    }
+  },
+  "postCreateCommand": "echo 'Contenedor listo. Abre http://localhost:8000 para ver VoxMi.'",
+  "remoteUser": "voxmi"
+}

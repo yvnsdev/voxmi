@@ -1,0 +1,36 @@
+{
+  "version": "2.0",
+  "description": "Contrato de snapshot visual ABM VoxMi. v2.0 actualizado 2026-07-08.",
+
+  "nodes": {
+    "description": "Un nodo por agente/trabajador",
+    "required": ["id", "igr", "iep", "estado_r5",
+                 "estado_nacional", "center_cost"],
+    "optional": ["x", "y", "tendencia", "delta_igr",
+                 "subtipo_r3", "estado_relativo",
+                 "igr0_p50_org", "igr0_p75_org",
+                 "igr0_p90_org"]
+  },
+
+  "edges": {
+    "status": "pending_sistema_b",
+    "description": "Contagio emocional entre agentes. Requiere social.py + influence.py activos (Sistema B). No se genera en MVP.",
+    "required": ["source", "target"],
+    "optional": ["weight", "type"]
+  },
+
+  "clusters": {
+    "description": "Agrupación por centro_costo_id en MVP. Clustering cross-estructura en TRL5.",
+    "required": ["id", "members", "avg_risk"],
+    "optional": ["centro_costo_id", "n_agentes",
+                 "distribucion_r5"]
+  },
+
+  "metadata": {
+    "required": ["mes", "total_agents", "igr_global",
+                 "iep_global", "distribucion_r5"],
+    "optional": ["p50_igr0_org", "p75_igr0_org",
+                 "p90_igr0_org", "seed",
+                 "simulacion_id"]
+  }
+}

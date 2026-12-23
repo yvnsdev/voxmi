@@ -1,0 +1,76 @@
+═════════════════════════════════════════════════════════════════
+  VoxMi ABM — Sistema de Verificación Integrado
+  2026-04-21 23:10:16
+  Backend: C:\Users\Usuario\.vscode\mvp\backend
+═════════════════════════════════════════════════════════════════
+
+  Ejecutando auditoría baseline...
+
+════════════════════════════════════════════════════════════
+BLOQUE 1 — SEGURIDAD
+════════════════════════════════════════════════════════════
+  ❌ FAIL — SHA-256 sin salt CONFIRMADO — mismo hash para misma password | SHA-256 sin salt confirmado (debe reportar problema)
+(trapped) error reading bcrypt version
+Traceback (most recent call last):
+  File "C:\Users\Usuario\AppData\Local\Programs\Python\Python312\Lib\site-packages\passlib\handlers\bcrypt.py", line 620, in _load_backend_mixin
+    version = _bcrypt.__about__.__version__
+              ^^^^^^^^^^^^^^^^^
+AttributeError: module 'bcrypt' has no attribute '__about__'
+  ❌ ERROR — ValueError: password cannot be longer than 72 bytes, truncate manually if necessary (e.g. my | bcrypt disponible en requirements
+  ❌ FAIL — logout NO invalida refresh_token — solo retorna mensaje | logout real (invalida refresh_token)
+  ❌ FAIL — JWT_SECRET_KEY usa valor por defecto INSEGURO | JWT_SECRET_KEY segura
+  ❌ FAIL — journal_mode es 'delete' — debe ser 'wal' | SQLite WAL mode activo
+  ❌ FAIL — app/core/db.py NO existe — conexiones dispersas en 8+ módulos | db.py centralizado existe
+  ❌ FAIL — 5 líneas de import duplicadas en main.py | imports limpios en main.py
+
+════════════════════════════════════════════════════════════
+BLOQUE 2 — MÓDULOS Y CADENA MICROPULSOS
+════════════════════════════════════════════════════════════
+  ❌ FAIL — alertas_service.py NO EXISTE — causa ImportError en runtime | alertas_service.py existe con función requerida
+  ❌ FAIL — app/core/email_service.py NO existe | email_service.py centralizado
+  ❌ ERROR — UnicodeDecodeError: 'charmap' codec can't decode byte 0x8d in position 13805: character maps to <und | SMTP real en enviar_micropulsos (no solo mock)
+  ❌ ERROR — UnicodeDecodeError: 'charmap' codec can't decode byte 0x8d in position 13805: character maps to <und | centro_costo_id no es None en micropulsos
+  ❌ FAIL — APScheduler NO configurado en main.py — envío automático imposible | APScheduler configurado en main.py
+  ❌ FAIL — Endpoint POST /datos-economicos NO existe — ROI usa $500.000 hardcoded | Endpoint datos económicos existe
+
+════════════════════════════════════════════════════════════
+BLOQUE 3 — CORRECTITUD METODOLÓGICA
+════════════════════════════════════════════════════════════
+  ❌ ERROR — UnicodeDecodeError: 'charmap' codec can't decode byte 0x81 in position 103: character maps to <undef | AgenteTrabajador declarada exactamente 1 vez
+  ❌ ERROR — UnicodeDecodeError: 'charmap' codec can't decode byte 0x81 in position 103: character maps to <undef | pesos_iep se propaga a AgenteTrabajador (no TODO/pass)
+  ❌ ERROR — UnicodeDecodeError: 'charmap' codec can't decode byte 0x81 in position 3103: character maps to <unde | Conversión CEAL→VoxMi correcta (no 5-valor sobre agregados)
+  ✅ PASS | SUMA_PESOS_IEP = 2.815 ± 0.001
+  ✅ PASS | IEP: VU=4 produce mayor riesgo que VU=1
+  ✅ PASS | IEP: RC es dimensión invertida (RC=4 → menor riesgo)
+  ❌ ERROR — UnicodeDecodeError: 'charmap' codec can't decode byte 0x81 in position 1802: character maps to <unde | P_deterioro dinámico desde CEAL-SM real
+
+════════════════════════════════════════════════════════════
+BLOQUE 4 — SCHEMA Y CALIDAD
+════════════════════════════════════════════════════════════
+  ❌ FAIL — schema_voxmi.sql activo — dos fuentes de verdad para el DDL | schema_voxmi.sql deprecado (en archive)
+  ❌ ERROR — UnicodeDecodeError: 'charmap' codec can't decode byte 0x8d in position 24881: character maps to <und | DDL incluye hora_envio en config_micropulso
+  ❌ ERROR — UnicodeDecodeError: 'charmap' codec can't decode byte 0x8d in position 24881: character maps to <und | DDL incluye evidencia en hito_normativo
+  ❌ ERROR — UnicodeDecodeError: 'charmap' codec can't decode byte 0x8d in position 24881: character maps to <und | Tabla prediction_abm en DDL
+  ❌ FAIL — directorio tests/ NO existe | Suite de tests existe (tests/test_*.py)
+  ❌ FAIL — ARCHITECTURE_DECISIONS.md NO existe en raíz del repositorio | ARCHITECTURE_DECISIONS.md en raíz
+  ❌ FAIL — KNOWN_GAPS.md NO existe en raíz del repositorio | KNOWN_GAPS.md en raíz
+
+════════════════════════════════════════════════════════════
+BLOQUE 5 — FEEDBACK LOOP
+════════════════════════════════════════════════════════════
+  ❌ ERROR — UnicodeDecodeError: 'charmap' codec can't decode byte 0x81 in position 3103: character maps to <unde | predicciones guardadas en abm_service
+  ❌ FAIL — feedback_validator.py NO existe | feedback_validator.py existe con función requerida
+  ❌ FAIL — drift_detector.py NO existe | drift_detector.py existe
+
+════════════════════════════════════════════════════════════
+RESUMEN DE AUDITORÍA BASELINE
+════════════════════════════════════════════════════════════
+  ✅ PASS :  3 / 30
+  ⚠️  WARN :  0 / 30  (funciona pero requiere atención)
+  ❌ FAIL : 27 / 30  (debe corregirse)
+
+  Estado del sistema: 🔴 SISTEMA CON BRECHAS CRÍTICAS MÚLTIPLES
+
+  Generado: 2026-04-21 23:11:39
+  Guardar este output como baseline antes de iniciar Sprint 1
+════════════════════════════════════════════════════════════

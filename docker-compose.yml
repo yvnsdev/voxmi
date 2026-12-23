@@ -1,0 +1,35 @@
+services:
+  voxmi-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: voxmi-swarn
+    ports:
+      # Puerto único: REST API + WebSocket (/ws/) + frontend estático
+      - "${SERVER_IPV4:-0.0.0.0}:8000:8000"
+    environment:
+      - VOXMI_DB_PATH=/app/data/voxmi.db
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-dev-secret-key-change-in-production}
+      - JWT_ALGORITHM=HS256
+      - API_VERSION=v1
+      - API_TITLE=VoxMi ABM Swarm API
+      - CORS_ORIGINS=["http://localhost:3000","http://localhost:8000","*"]
+      - VOXMI_AUTH_DISABLED=${VOXMI_AUTH_DISABLED:-false}
+      # WebSocket swarm - mismo proceso, mismo puerto
+      - SWARM_WS_PREFIX=/ws
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "3"
+
+# El directorio ./data/ se monta directamente — coloca voxmi.db ahí para omitir el seeder.

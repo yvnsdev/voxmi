@@ -1,0 +1,137 @@
+﻿# =============================================================================
+# CONFIGURACIÓN DE PESOS - VoxMi
+# =============================================================================
+# Versión: 1.0
+# Fecha: 2026-06-27
+# Fuente: MT TRL3 v5.0 + CEAL-SM 2023
+# Validación: TRL4, AUC=1.000, Sens=75%
+# =============================================================================
+# 
+# Este archivo contiene los pesos canónicos del sistema.
+# NO MODIFICAR sin protocolo de trazabilidad documentado.
+#
+# =============================================================================
+
+{
+  "version": "1.0",
+  "fecha": "2026-06-27",
+  "fuente": "MT TRL3 v5.0 + CEAL-SM 2023 N=768.505",
+  "validacion": "TRL4, AUC=1.000, Sens=75%, TVQ=11.3±0.5",
+
+  "parametros_dinamicos": {
+    "gamma_c": 0.12,
+    "gamma_a": 0.20,
+    "gamma_a_va_cr": 0.28,
+    "alpha": 0.08,
+    "beta": 0.10,
+    "sigma_ira": 0.015,
+    "sigma_tau": 0.20,
+    "lambda_igr": 0.65,
+    "k_ma": 3,
+    "cooldown": 1
+  },
+
+  "pesos_z": {
+    "beta1_z": 1.2,
+    "beta2_z": 1.6,
+    "beta3_z": 1.0
+  },
+
+  "umbrales": {
+    "iep_p70": 2.371,
+    "iep_p85": 2.615,
+    "igr_alerta": 0.265,
+    "igr_critico": 0.275
+  },
+
+  "pesos_iep": {
+    "descripcion": "Pesos para cálculo de IEP. Suma = 2.815",
+    "fuente": "CEAL-SM 2023, correlación con GHQ-12",
+    "VU": 0.700,
+    "RC": 0.418,
+    "CJ": 0.403,
+    "TV": 0.348,
+    "CT": 0.346,
+    "EM": 0.313,
+    "QL": 0.287
+  },
+
+  "wc": {
+    "descripcion": "Pesos crónicos para IRC. Suma = 1.0",
+    "fuente": "MT TRL3 v5.0 Capítulo 4.1",
+    "RC": 0.1488,
+    "CT": 0.1190,
+    "QL": 0.1190,
+    "CJ": 0.1296,
+    "DP": 0.0797,
+    "TV": 0.0893,
+    "CM": 0.0797,
+    "IT": 0.0797,
+    "VU": 0.0499,
+    "VA": 0.0384,
+    "EM": 0.0336,
+    "CR": 0.0336
+  },
+
+  "wa": {
+    "descripcion": "Pesos agudos para IRA. Suma = 1.0",
+    "fuente": "MT TRL3 v5.0 Capítulo 4.1",
+    "RC": 0.0624,
+    "CT": 0.0624,
+    "QL": 0.0624,
+    "CJ": 0.0998,
+    "DP": 0.0374,
+    "TV": 0.0873,
+    "CM": 0.0624,
+    "IT": 0.0624,
+    "VU": 0.0998,
+    "VA": 0.1403,
+    "EM": 0.1237,
+    "CR": 0.0998
+  },
+
+  "clasificacion_dimensiones": {
+    "descripcion": "Clasificación según ratio Wa/Wc",
+    "AGUDA": {
+      "ratio": "> 1.5",
+      "dimensiones": ["VA", "EM", "CR", "VU"]
+    },
+    "MIXTA": {
+      "ratio": "0.7 - 1.5",
+      "dimensiones": ["TV", "CM", "IT", "CJ"]
+    },
+    "CRONICA": {
+      "ratio": "< 0.7",
+      "dimensiones": ["CT", "QL", "DP", "RC"]
+    }
+  },
+
+  "coeficientes_pendientes": {
+    "descripcion": "Coeficientes que requieren calibración empírica",
+    "kappa_em": {
+      "valor": null,
+      "estado": "PENDIENTE_CALIBRACION",
+      "fuente_propuesta": "ICC(EM) desde datos CEAL-SM"
+    },
+    "kappa_vu": {
+      "valor": null,
+      "estado": "PENDIENTE_CALIBRACION",
+      "fuente_propuesta": "κ_EM × (ICC_VU / ICC_EM)"
+    },
+    "alpha_ql": {
+      "valor": null,
+      "estado": "PENDIENTE_CALIBRACION",
+      "fuente_propuesta": "Regresión moderadora QL sobre varianza EM"
+    }
+  },
+
+  "historial_modificaciones": [
+    {
+      "fecha": "2026-06-27",
+      "version": "1.0",
+      "cambio": "Creación inicial",
+      "responsable": "CTO",
+      "aprobacion": "CEO"
+    }
+  ]
+}

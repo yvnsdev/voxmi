@@ -1,0 +1,46 @@
+venv/
+
+# Outputs de experimentos y calibracion
+output/*.json
+output/*.csv
+output/calibracion_icc/
+
+# Bases de datos (nunca commitear)
+*.db
+*.db-shm
+*.db-wal
+voxmi_backup_*.db
+voxmi_demo.zip
+
+# Archivos temporales
+temp_*.py
+test_corr*.py
+
+# Backups de codigo (versiones anteriores)
+*_backup.py
+
+# Scripts de diagnostico standalone
+analisis_brecha.py
+buscar_iep.py
+buscar_token.py
+check_oal_user.py
+contrafactica_sistematica.py
+crear_tablas_plan.py
+create_pesos_table.py
+iep_descomposicion.py
+populate_pesos.py
+proyecciones.py
+
+# Codigo muerto / huerfano
+app/core/abm/pesos_personalizados_loader.py
+
+# Credenciales y tokens
+temp_token.txt
+*.token
+
+# Outputs de experimentos (raiz)
+*.csv
+*.png
+output/*.txt
+
+check_db.py

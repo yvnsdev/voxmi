@@ -1,0 +1,30 @@
+{
+  "recommendations": [
+    // === Docker & Contenedores ===
+    "ms-azuretools.vscode-docker",
+    "ms-vscode-remote.remote-containers",
+
+    // === Python / Backend ===
+    "ms-python.python",
+    "ms-python.pylance",
+    "ms-python.debugpy",
+
+    // === JavaScript / React / Frontend ===
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "dsznajder.es7-react-js-snippets",
+    "bradlc.vscode-tailwindcss",
+
+    // === Git ===
+    "mhutchie.git-graph",
+    "eamodio.gitlens",
+
+    // === API & HTTP Testing ===
+    "humao.rest-client",
+
+    // === Productividad ===
+    "christian-kohler.path-intellisense",
+    "streetsidesoftware.code-spell-checker",
+    "streetsidesoftware.code-spell-checker-spanish"
+  ]
+}

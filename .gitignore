@@ -1,0 +1,68 @@
+# =============================================================================
+# .gitignore — VoxMi / VOXMITECH
+# Actualizado: 2026-07-05
+# =============================================================================
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pdb
+.Python
+*.egg-info/
+dist/
+build/
+
+# Entornos virtuales
+venv/
+.venv/
+env/
+.env/
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Bases de datos — NUNCA commitear
+*.db
+*.db-shm
+*.db-wal
+backend/voxmi_backup_*.db
+backend/voxmi_demo.zip
+backend/data/*
+
+# Outputs de experimentos
+*.csv
+*.png
+*.parquet
+backend/output/
+backend/dynor_ratio_*.csv
+
+# Credenciales y tokens
+*.token
+temp_token.txt
+.env
+.env.local
+.env.production
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/build/
+
+# Archivos temporales
+temp_*.py
+test_corr*.py
+check_db.py
