@@ -15,7 +15,7 @@ echo "========================================"
 # 1. Crear estructura de la BD si no existe
 if [ -n "${DATABASE_URL:-}" ]; then
     echo "Using Supabase PostgreSQL schema"
-    python bootstrap_admin.py
+    if [ -z "${SUPABASE_URL:-}" ]; then python bootstrap_admin.py; fi
 else
 if [ ! -f "$DB_PATH" ]; then
     echo "[1/3] Creando esquema de BD..."

@@ -32,6 +32,10 @@ def get_db():
 
 def decode_token(token: str) -> dict:
     """Decodifica y valida un token JWT."""
+    if settings.SUPABASE_URL:
+        from app.core.supabase_auth import auth_request
+        user = auth_request("user", token=token)
+        return {"sub": user["id"]}
     try:
         payload = jwt.decode(
             token, 

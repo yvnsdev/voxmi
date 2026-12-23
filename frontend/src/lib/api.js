@@ -67,7 +67,7 @@ api.interceptors.response.use(
           throw new Error('No se pudo refrescar la sesión')
         }
 
-        useAuthStore.getState().setAccessToken(newAccessToken)
+        useAuthStore.getState().setTokens(newAccessToken, refreshData.refresh_token || refreshToken, refreshData.expires_in || 3600)
         api.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`
         processQueue(null, newAccessToken)
 

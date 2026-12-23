@@ -5,7 +5,7 @@ Rutas de autenticación para la API VoxMi
 import uuid
 import sqlite3
 from datetime import datetime, timedelta
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, status
 from jose import jwt
 from passlib.context import CryptContext
 
@@ -66,6 +66,20 @@ async def login(
     """
     Inicia sesión y devuelve tokens de acceso y refresh.
     """
+    if settings.SUPABASE_URL:
+        from app.core.supabase_auth import auth_request
+        session = auth_request("token?grant_type=password", {"email": request.email, "password": request.password})
+        user = db.execute("""
+            SELECT u.id, u.email, u.nombre, u.organizacion_id, r.nombre AS rol
+            FROM usuario u JOIN rol r ON u.rol_id = r.id
+            WHERE u.id = ? AND u.activo = 1
+        """, (session["user"]["id"],)).fetchone()
+        if not user:
+            return error_response("AUTH_ERROR", "Usuario sin acceso a VoxMi")
+        return success_response({
+            "access_token": session["access_token"], "refresh_token": session["refresh_token"],
+            "token_type": "bearer", "expires_in": session["expires_in"], "user": dict(user)
+        })
     cursor = db.cursor()
     
     cursor.execute("""
@@ -117,12 +131,19 @@ async def login(
 
 @router.post("/refresh")
 async def refresh_token(
-    refresh_token: str,
+    refresh_token: str = Body(..., embed=True),
     db=Depends(get_db)
 ):
     """
     Refresca el token de acceso usando el refresh token.
     """
+    if settings.SUPABASE_URL:
+        from app.core.supabase_auth import auth_request
+        session = auth_request("token?grant_type=refresh_token", {"refresh_token": refresh_token})
+        user = db.execute("SELECT id FROM usuario WHERE id = ? AND activo = 1", (session["user"]["id"],)).fetchone()
+        if not user:
+            return error_response("AUTH_ERROR", "Usuario sin acceso a VoxMi")
+        return success_response({key: session[key] for key in ("access_token", "refresh_token", "expires_in")})
     from jose import JWTError
     
     try:
@@ -170,11 +191,16 @@ async def refresh_token(
 @router.post("/logout")
 async def logout(
     current_user: dict = Depends(get_current_user),
-    db=Depends(get_db)
+    db=Depends(get_db),
+    authorization: str = Header(...),
 ):
     """
     Cierra la sesión del usuario actual.
     """
+    if settings.SUPABASE_URL:
+        from app.core.supabase_auth import auth_request
+        auth_request("logout", {}, token=authorization[7:])
+        return success_response({"message": "Sesion cerrada"})
     db.execute(
         "UPDATE usuario SET refresh_token = NULL WHERE id = ?",
         (current_user["id"],)

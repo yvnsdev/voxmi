@@ -15,6 +15,9 @@ class Settings:
     DB_PATH: str = os.getenv("VOXMI_DB_PATH", "voxmi.db")
     DATABASE_URL: str = os.getenv("VOXMI_DB_PATH", "voxmi.db")
     
+    SUPABASE_URL: str = os.getenv("SUPABASE_URL", "").rstrip("/")
+    SUPABASE_PUBLISHABLE_KEY: str = os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
+
     # JWT
     JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "voxmi-secret-key-change-in-production")
     JWT_ALGORITHM: str = "HS256"
@@ -55,7 +58,7 @@ import os
 
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
 
-if ENVIRONMENT == "production":
+if ENVIRONMENT == "production" and not settings.SUPABASE_URL:
     if settings.JWT_SECRET_KEY == "voxmi-secret-key-change-in-production":
         raise ValueError(
             "JWT_SECRET_KEY debe configurarse como variable de entorno segura. "
