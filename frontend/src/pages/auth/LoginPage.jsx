@@ -4,8 +4,8 @@ import { useAuthStore } from '@/lib/store'
 import { authAPI } from '@/lib/api'
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('oal@voxmi.cl')
-  const [password, setPassword] = useState('oal123')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const { setTokens, setConfig } = useAuthStore()

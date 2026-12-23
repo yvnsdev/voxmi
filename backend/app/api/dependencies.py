@@ -47,7 +47,7 @@ def decode_token(token: str) -> dict:
         raise UnauthorizedException("Token inválido o expirado")
 
 
-async def get_current_user(
+async def get_authenticated_user(
     authorization: str = Header(..., alias="Authorization"),
     db: sqlite3.Connection = Depends(get_db)
 ) -> dict:
@@ -75,6 +75,18 @@ async def get_current_user(
         raise UnauthorizedException("Usuario no encontrado")
     
     return dict(user)
+
+
+async def get_current_user(user: dict = Depends(get_authenticated_user)) -> dict:
+    if user['rol'] == 'trabajador':
+        raise ForbiddenException("Acceso restringido a micropulsos personales")
+    return user
+
+
+async def get_current_worker(user: dict = Depends(get_authenticated_user)) -> dict:
+    if user['rol'] != 'trabajador':
+        raise ForbiddenException("Se requiere perfil de trabajador")
+    return user
 
 
 async def get_current_oal(user: dict = Depends(get_current_user)) -> dict:

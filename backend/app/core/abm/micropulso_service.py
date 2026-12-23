@@ -550,9 +550,11 @@ def registrar_respuesta(
     
     # Verificar token
     cursor.execute("""
-        SELECT id, programacion_id, trabajador_hash, usado, fecha_vencimiento
-        FROM link_micropulso
-        WHERE token = ?
+        SELECT l.id, l.programacion_id, l.trabajador_hash, l.usado, l.fecha_vencimiento,
+               p.preguntas_seleccionadas, p.estado
+        FROM link_micropulso l
+        JOIN programacion_micropulso p ON p.id = l.programacion_id
+        WHERE l.token = ?
     """, (token,))
     
     row = cursor.fetchone()
@@ -560,7 +562,7 @@ def registrar_respuesta(
         conn.close()
         return {'error': 'Token inválido'}
     
-    link_id, programacion_id, trabajador_hash, usado, fecha_vencimiento = row
+    link_id, programacion_id, trabajador_hash, usado, fecha_vencimiento, preguntas_json, estado = row
     
     if usado:
         conn.close()
@@ -569,6 +571,15 @@ def registrar_respuesta(
     if datetime.now().isoformat() > fecha_vencimiento:
         conn.close()
         return {'error': 'Este link ha expirado'}
+
+    preguntas = json.loads(preguntas_json or '[]')
+    codigos_esperados = {pregunta['codigo'] for pregunta in preguntas}
+    if estado != 'enviado' or not codigos_esperados:
+        conn.close()
+        return {'error': 'La encuesta no está disponible'}
+    if set(respuestas) != codigos_esperados or any(type(valor) is not int or valor not in (1, 2, 3, 4) for valor in respuestas.values()):
+        conn.close()
+        return {'error': 'Responde todas las preguntas usando la escala de 1 a 4'}
     
     # Obtener centro_costo_id del trabajador
     cursor.execute("""
@@ -597,6 +608,13 @@ def registrar_respuesta(
         else:
             respuestas_procesadas[codigo] = valor
     
+    # Reservar el link dentro de la misma transacción para evitar respuestas duplicadas.
+    cursor.execute("UPDATE link_micropulso SET usado = 1 WHERE id = ? AND usado = 0", (link_id,))
+    if cursor.rowcount != 1:
+        conn.rollback()
+        conn.close()
+        return {'error': 'Este link ya fue utilizado'}
+
     # Guardar respuesta
     cursor.execute("""
         INSERT INTO respuesta_micropulso (
@@ -607,11 +625,6 @@ def registrar_respuesta(
         json.dumps(respuestas_procesadas), datetime.now().isoformat(),
         datetime.now().isoformat()
     ))
-    
-    # Marcar link como usado
-    cursor.execute("""
-        UPDATE link_micropulso SET usado = 1 WHERE id = ?
-    """, (link_id,))
     
     conn.commit()
     conn.close()

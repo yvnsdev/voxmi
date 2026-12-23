@@ -180,8 +180,9 @@ export const centrosCostoAPI = {
 
 // Micropulsos (trabajador)
 export const micropulsosAPI = {
-  getPreguntas: (token) => api.get(`/micropulso/preguntas/${token}`),
-  responder: (token, respuestas) => api.post(`/micropulso/responder/${token}`, { respuestas }),
+  misEncuestas: () => api.get('/micropulsos/mis-encuestas'),
+  getPreguntas: (token) => api.get(`/micropulsos/preguntas/${token}`),
+  responder: (token, respuestas) => api.post(`/micropulsos/responder/${token}`, respuestas),
 }
 
 export default api

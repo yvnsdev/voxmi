@@ -35,6 +35,8 @@ const ABMPage = lazy(() => import('@/pages/empresa/ABMPage'))
 const AnaliticaCEAL = lazy(() => import('@/pages/empresa/AnaliticaCEAL'))
 const MutualDashboard = lazy(() => import('@/pages/oal/MutualDashboard'));
 const GestionOAL = lazy(() => import('@/pages/oal/GestionOAL'))
+const TrabajadorPage = lazy(() => import('@/pages/micropulso/TrabajadorPage'))
+const MicropulsoResponderPage = lazy(() => import('@/pages/micropulso/MicropulsoResponderPage'))
 
 // ============================================================
 // PLAN DE MEJORAMIENTO (SUSESO - Etapa 2)
@@ -47,6 +49,7 @@ function PostLoginRedirect() {
   const { contexto, esComite } = useAuthStore()
   if (!contexto) return <LoadingFullPage />
   if (contexto.tipo === 'oal') return <Navigate to="/oal/dashboard" replace />
+  if (contexto.tipo === 'trabajador') return <Navigate to="/trabajador" replace />
   if (esComite()) return <Navigate to="/empresa/comite-panel" replace />
   return <Navigate to="/empresa/dashboard" replace />
 }
@@ -75,6 +78,10 @@ export const router = createBrowserRouter([
     path: '/login',
     element: wrap(<LoginPage />)
   },
+  { path: '/trabajador', element: <ProtectedRoute roles={['trabajador']}>{wrap(<TrabajadorPage />)}</ProtectedRoute> },
+  { path: '/micropulso/:token', element: wrap(<MicropulsoResponderPage />) },
+  { path: '/encuesta/:token', element: wrap(<MicropulsoResponderPage />) },
+  { path: '/micropulso/gracias', element: <div className="min-h-screen flex flex-col items-center justify-center gap-4"><h1 className="text-xl font-semibold">Gracias por responder</h1><p>Tu respuesta fue registrada.</p><a href="/" className="text-voxmi-700 underline">Volver a VoxMi</a></div> },
   {
     path: '/oal',
     element: (

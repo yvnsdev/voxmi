@@ -10,7 +10,7 @@ from jose import jwt
 from passlib.context import CryptContext
 
 from app.config import settings
-from app.api.dependencies import get_db, get_current_user, success_response, error_response
+from app.api.dependencies import get_db, get_authenticated_user, success_response, error_response
 from app.exceptions import UnauthorizedException
 
 router = APIRouter(prefix="/auth", tags=["Autenticación"])
@@ -190,7 +190,7 @@ async def refresh_token(
 
 @router.post("/logout")
 async def logout(
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(get_authenticated_user),
     db=Depends(get_db),
     authorization: str = Header(...),
 ):
@@ -215,7 +215,7 @@ async def logout(
 
 @router.get("/me/config")
 async def get_my_config(
-    current_user: dict = Depends(get_current_user),
+    current_user: dict = Depends(get_authenticated_user),
     db: sqlite3.Connection = Depends(get_db)
 ):
     """
@@ -233,7 +233,7 @@ async def get_my_config(
             "rol": current_user["rol"]
         },
         "contexto": {
-            "tipo": "oal" if current_user["rol"] == "super_admin_oal" else "empresa",
+            "tipo": {"super_admin_oal": "oal", "trabajador": "trabajador"}.get(current_user["rol"], "empresa"),
             "organizacion_id": current_user.get("organizacion_id"),
             "oal_id": current_user.get("oal_id")
         },
@@ -241,18 +241,18 @@ async def get_my_config(
             "puede_prescribir_medidas":    current_user["rol"] == "super_admin_oal",
             "puede_ver_proyeccion":        current_user["rol"] in ["super_admin_oal", "admin_empresa"],
             "puede_ver_roi":               current_user["rol"] in ["super_admin_oal", "admin_empresa"],
-            "puede_exportar_expediente":   True,
-            "puede_cargar_ceal":           current_user["rol"] not in ["comite_aplicacion"],
+            "puede_exportar_expediente":   current_user["rol"] != "trabajador",
+            "puede_cargar_ceal":           current_user["rol"] in ["super_admin_oal", "admin_empresa"],
             "puede_ver_portfolio_oal":     current_user["rol"] == "super_admin_oal",
             "puede_registrar_observaciones": current_user["rol"] == "comite_aplicacion",
             "puede_ver_encuestas":         current_user["rol"] in ["super_admin_oal", "admin_empresa"],
-            "puede_ver_medidas_detalle":   current_user["rol"] != "comite_aplicacion"
+            "puede_ver_medidas_detalle":   current_user["rol"] in ["super_admin_oal", "admin_empresa"]
         }
     }
 
     # Perfil normativo — solo para usuarios empresa
     org_id = current_user.get("organizacion_id")
-    if org_id:
+    if org_id and current_user["rol"] != "trabajador":
         config["perfil_empresa"] = detectar_perfil_empresa(org_id, db)
 
     # Resumen portfolio — solo para OAL

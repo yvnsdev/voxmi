@@ -6,8 +6,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from typing import Optional, List
 import sqlite3
 from datetime import datetime
+import json
 
-from app.api.dependencies import get_db, get_current_user, get_current_empresa, success_response, error_response
+from app.api.dependencies import get_db, get_current_user, get_current_empresa, get_current_worker, success_response, error_response
 from app.core.abm.micropulso_service import (
     configurar_micropulso,
     obtener_configuracion,
@@ -20,6 +21,48 @@ from app.core.abm.micropulso_service import (
 )
 
 router = APIRouter(prefix="/micropulsos", tags=["Micropulsos"])
+
+
+@router.get("/mis-encuestas")
+async def mis_encuestas(
+    db=Depends(get_db),
+    current_user: dict = Depends(get_current_worker),
+):
+    rows = db.execute("""
+        SELECT l.token, l.fecha_vencimiento, l.usado, p.mes, p.año, p.estado
+        FROM link_micropulso l
+        JOIN trabajador t ON t.hash_id = l.trabajador_hash
+        JOIN programacion_micropulso p ON p.id = l.programacion_id
+        JOIN config_micropulso c ON c.id = p.config_id AND c.organizacion_id = t.organizacion_id
+        WHERE LOWER(t.email) = LOWER(?) AND t.organizacion_id = ? AND t.activo = 1
+        ORDER BY p.año DESC, p.mes DESC
+    """, (current_user['email'], current_user['organizacion_id'])).fetchall()
+    ahora = datetime.now().isoformat()
+    return success_response([
+        {
+            'token': row['token'] if not row['usado'] and row['fecha_vencimiento'] >= ahora and row['estado'] == 'enviado' else None,
+            'fecha_vencimiento': row['fecha_vencimiento'],
+            'mes': row['mes'], 'año': row['año'],
+            'estado': 'respondida' if row['usado'] else ('pendiente' if row['fecha_vencimiento'] >= ahora and row['estado'] == 'enviado' else 'cerrada'),
+        }
+        for row in rows
+    ])
+
+
+@router.get("/preguntas/{token}")
+async def preguntas_micropulso(token: str, db=Depends(get_db)):
+    row = db.execute("""
+        SELECT l.fecha_vencimiento, l.usado, p.estado, p.preguntas_seleccionadas
+        FROM link_micropulso l JOIN programacion_micropulso p ON p.id = l.programacion_id
+        WHERE l.token = ?
+    """, (token,)).fetchone()
+    if not row or row['usado'] or row['estado'] != 'enviado' or row['fecha_vencimiento'] < datetime.now().isoformat():
+        return error_response('LINK_INVALIDO', 'La encuesta ya no está disponible')
+    preguntas = json.loads(row['preguntas_seleccionadas'] or '[]')
+    return success_response({
+        'preguntas': [{'codigo': p['codigo'], 'pregunta': p['pregunta']} for p in preguntas],
+        'info': {'titulo': 'Encuesta de seguimiento', 'fecha_limite': row['fecha_vencimiento'][:10]},
+    })
 
 
 @router.get("/config")

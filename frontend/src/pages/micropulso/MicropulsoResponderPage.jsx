@@ -180,11 +180,7 @@ export default function MicropulsoResponderPage() {
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="4" id={`${pregunta.codigo}-4`} />
-                  <Label htmlFor={`${pregunta.codigo}-4`} className="text-sm text-gray-600">Frecuentemente</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="5" id={`${pregunta.codigo}-5`} />
-                  <Label htmlFor={`${pregunta.codigo}-5`} className="text-sm text-gray-600">Siempre</Label>
+                  <Label htmlFor={`${pregunta.codigo}-4`} className="text-sm text-gray-600">Siempre</Label>
                 </div>
               </RadioGroup>
             </div>
@@ -200,7 +196,7 @@ export default function MicropulsoResponderPage() {
         </form>
       </div>
       <div className="text-xs text-gray-400 mt-6 text-center">
-        Tu privacidad es importante para nosotros. Tus respuestas son anónimas.
+        Tus respuestas se utilizan para el seguimiento de riesgos psicosociales.
       </div>
     </div>
   );
