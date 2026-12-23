@@ -510,8 +510,8 @@ async def alertas_portfolio_oal(
         LEFT JOIN ceal_sm_aplicacion ca ON o.id = ca.organizacion_id
         WHERE oa.oal_id = ?
         GROUP BY o.id
-        HAVING ultima_aplicacion IS NOT NULL
-        AND julianday(ultima_aplicacion) + 730 - julianday('now') BETWEEN 0 AND 90
+        HAVING MAX(ca.fecha_aplicacion) IS NOT NULL
+        AND julianday(MAX(ca.fecha_aplicacion)) + 730 - julianday('now') BETWEEN 0 AND 90
     """, (oal_id,))
 
     for row in cursor.fetchall():

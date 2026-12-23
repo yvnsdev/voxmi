@@ -17,11 +17,14 @@ export const useMutual = () => {
       const response = await api.get(`/api/mutual/estado-completo/${targetOrg}`, {
         timeout: 60000
       });
+      if (response.data?.success === false) {
+        throw new Error(response.data.error?.message || 'No se pudieron cargar los datos');
+      }
       // Extraer data del wrapper
       return response.data?.data || response.data;
     } catch (error) {
       console.error('Error en getEstadoCompleto:', error);
-      return null;
+      throw error;
     } finally {
       setLoading(false);
     }

@@ -8,12 +8,17 @@ import { TendenciaBadge } from '@/components/oal/TendenciaBadge'
 import { PrioridadBadge } from '@/components/oal/PrioridadBadge'
 import { PrescribirModal } from '@/components/oal/PrescribirModal'
 import { cn } from '@/lib/utils'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { Button } from '@/components/ui/button'
 
-export default function OALDash() {
+export default function OALDash({ empresasView = false }) {
   const navigate = useNavigate()
   const [empresas, setEmpresas] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [mostrandoFormulario, setMostrandoFormulario] = useState(false)
+  const [guardando, setGuardando] = useState(false)
+  const [errorFormulario, setErrorFormulario] = useState('')
   const [modalPrescribir, setModalPrescribir] = useState({ isOpen: false, empresaId: null, empresaNombre: '' })
 
   // Prioridades manuales para demo
@@ -31,13 +36,37 @@ export default function OALDash() {
 
   const cargarEmpresas = async () => {
     try {
+      setError(null)
       const response = await api.get('/organizaciones/')
-      setEmpresas(response.data.data)
+      if (!response.data.success) throw new Error(response.data.error?.message)
+      setEmpresas(response.data.data || [])
     } catch (err) {
       console.error('Error cargando empresas:', err)
       setError('No se pudieron cargar las empresas')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const registrarEmpresa = async (event) => {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    setGuardando(true)
+    setErrorFormulario('')
+    try {
+      const { data } = await api.post('/organizaciones/', {
+        rut: form.get('rut').trim(),
+        razon_social: form.get('razon_social').trim(),
+        rubro: form.get('rubro').trim(),
+        dotacion_referencia: Number(form.get('dotacion_referencia')),
+      })
+      if (!data.success) throw new Error(data.error?.message)
+      setMostrandoFormulario(false)
+      await cargarEmpresas()
+    } catch (err) {
+      setErrorFormulario(err.response?.data?.detail || err.message || 'No se pudo registrar la empresa')
+    } finally {
+      setGuardando(false)
     }
   }
 
@@ -107,10 +136,30 @@ export default function OALDash() {
 
   return (
     <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold text-gray-900">Dashboard OAL</h1>
-        <p className="text-sm text-gray-500">Monitoreo de empresas afiliadas</p>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold text-gray-900">{empresasView ? 'Empresas afiliadas' : 'Dashboard OAL'}</h1>
+          <p className="text-sm text-gray-500">Monitoreo de empresas afiliadas</p>
+        </div>
+        <Button onClick={() => setMostrandoFormulario(true)}>Registrar empresa</Button>
       </div>
+
+      {mostrandoFormulario && (
+        <form onSubmit={registrarEmpresa} className="bg-white border rounded-xl p-5 space-y-4">
+          <h2 className="font-semibold">Registrar empresa</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="text-sm">RUT<input name="rut" required className="block w-full border rounded p-2 mt-1" /></label>
+            <label className="text-sm">Razón social<input name="razon_social" required className="block w-full border rounded p-2 mt-1" /></label>
+            <label className="text-sm">Rubro<input name="rubro" required className="block w-full border rounded p-2 mt-1" /></label>
+            <label className="text-sm">Dotación<input name="dotacion_referencia" type="number" min="1" required className="block w-full border rounded p-2 mt-1" /></label>
+          </div>
+          {errorFormulario && <p className="text-sm text-red-600">{errorFormulario}</p>}
+          <div className="flex gap-2">
+            <Button type="submit" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar empresa'}</Button>
+            <Button type="button" variant="outline" onClick={() => setMostrandoFormulario(false)}>Cancelar</Button>
+          </div>
+        </form>
+      )}
 
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -147,6 +196,7 @@ export default function OALDash() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
+              {empresas.length === 0 && <tr><td colSpan={6}><EmptyState titulo="Aún no hay empresas registradas" descripcion="Registra una empresa para comenzar a gestionar su diagnóstico y seguimiento." accion="Registrar empresa" onAccion={() => setMostrandoFormulario(true)} /></td></tr>}
               {empresas.map((emp) => (
                 <tr key={emp.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap">

@@ -21,6 +21,8 @@ class Row(tuple):
 
 def postgres_sql(sql):
     # Translate the SQLite parameter and date conventions used by existing services.
+    sql = re.sub(r"julianday\('now'\)", "(EXTRACT(EPOCH FROM CURRENT_TIMESTAMP) / 86400.0)", sql, flags=re.I)
+    sql = re.sub(r"julianday\((MAX\([\w.]+\)|[\w.]+)\)", r"(EXTRACT(EPOCH FROM (\1)::timestamp) / 86400.0)", sql, flags=re.I)
     sql = re.sub(r"date\('now',\s*'([+-]\d+) days'\)", r"(CURRENT_DATE + (\1))::text", sql, flags=re.I)
     sql = re.sub(r"date\('now'\)", "CURRENT_DATE::text", sql, flags=re.I)
     sql = re.sub(r"\bIFNULL\(", "COALESCE(", sql, flags=re.I)

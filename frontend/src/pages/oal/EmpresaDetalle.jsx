@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { RUTAS } from '@/constants/rutas'
 import { TopBar } from '@/components/shared/TopBar'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/lib/store'
 import api from '@/lib/api'
 
@@ -30,7 +30,7 @@ export default function EmpresaDetalle() {
     }
   }
 
-  useState(() => {
+  useEffect(() => {
     if (orgId) cargarEmpresa()
   }, [orgId])
 

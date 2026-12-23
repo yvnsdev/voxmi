@@ -34,6 +34,7 @@ const SwarmPage = lazy(() => import('@/pages/empresa/SwarmPage'))
 const ABMPage = lazy(() => import('@/pages/empresa/ABMPage'))
 const AnaliticaCEAL = lazy(() => import('@/pages/empresa/AnaliticaCEAL'))
 const MutualDashboard = lazy(() => import('@/pages/oal/MutualDashboard'));
+const GestionOAL = lazy(() => import('@/pages/oal/GestionOAL'))
 
 // ============================================================
 // PLAN DE MEJORAMIENTO (SUSESO - Etapa 2)
@@ -85,6 +86,10 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="dashboard" replace /> },
       { path: 'dashboard', element: wrap(<OALDashboard />) },
       { path: 'mutual', element: wrap(<MutualDashboard />) },
+      { path: 'empresas', element: wrap(<OALDashboard empresasView />) },
+      { path: 'alertas', element: wrap(<GestionOAL seccion="alertas" />) },
+      { path: 'recursos', element: wrap(<GestionOAL seccion="recursos" />) },
+      { path: 'configuracion', element: wrap(<GestionOAL seccion="configuracion" />) },
       { path: 'empresa/:orgId', element: wrap(<EmpresaDetalle />) },
     ]
   },

@@ -48,9 +48,12 @@ async def listar_organizaciones(
     cursor = db.cursor()
     
     query = """
-        SELECT id, rut, razon_social, rubro, dotacion_referencia,
-               created_at, updated_at
-        FROM organizacion
+        SELECT o.id, o.rut, o.razon_social, o.rubro, o.dotacion_referencia,
+               o.created_at, o.updated_at,
+               (SELECT s.estado_final FROM simulacion s
+                WHERE s.organizacion_id = o.id
+                ORDER BY s.fecha_ejecucion DESC LIMIT 1) AS estado_riesgo
+        FROM organizacion o
         WHERE 1=1
     """
     params = []
@@ -81,6 +84,7 @@ async def listar_organizaciones(
             "dotacion_referencia": row[4],
             "created_at": row[5],
             "updated_at": row[6],
+            "estado_riesgo": row[7],
             "tendencia": tendencia,
             "estado_ceal": estado_ceal
         })
@@ -116,6 +120,12 @@ async def crear_organizacion(
         org_id, org.rut, org.razon_social, org.rubro,
         org.dotacion_referencia, ahora, ahora
     ))
+
+    if current_user.get('oal_id'):
+        cursor.execute("""
+            INSERT INTO oal_afiliada (id, oal_id, organizacion_id, fecha_afiliacion, estado, created_at)
+            VALUES (?, ?, ?, ?, 'activa', ?)
+        """, (str(uuid.uuid4()), current_user['oal_id'], org_id, ahora, ahora))
     
     db.commit()
     

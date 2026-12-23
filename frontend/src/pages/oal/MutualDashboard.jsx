@@ -2,6 +2,8 @@
 import React, { useState, useEffect } from 'react';
 import { useMutual } from '../../hooks/useMutual';
 import { useAuthStore } from '../../lib/store';
+import api from '@/lib/api';
+import { Link } from 'react-router-dom';
 import { 
   TrendingUp, 
   AlertTriangle, 
@@ -24,7 +26,17 @@ const MutualDashboard = () => {
     setRefreshing(true);
     setError(null);
     try {
-      const result = await getEstadoCompleto(orgId);
+      let targetOrg = orgId;
+      if (!targetOrg) {
+        const response = await api.get('/organizaciones/');
+        if (!response.data.success) throw new Error(response.data.error?.message);
+        targetOrg = response.data.data?.[0]?.id;
+      }
+      if (!targetOrg) {
+        setData(null);
+        return;
+      }
+      const result = await getEstadoCompleto(targetOrg);
       if (result) {
         setData(result);
       } else {
@@ -71,6 +83,10 @@ const MutualDashboard = () => {
         </div>
       </div>
     );
+  }
+
+  if (!data) {
+    return <div className="p-6 space-y-4"><h1 className="text-xl font-semibold">Analítica Mutual</h1><p className="text-gray-600">Registra empresas para calcular el riesgo de la cartera.</p><Link to="/oal/empresas" className="text-voxmi-700 underline">Empresas afiliadas</Link></div>;
   }
 
   const estado = data?.estado_empresa || {};
