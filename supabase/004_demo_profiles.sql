@@ -1,8 +1,19 @@
 -- Ejecutar después de 001_schema.sql, 002_admin.sql y 003_demo_data.sql.
--- Crear primero los correos deseados en Authentication > Users > Add user.
--- Este script vincula únicamente cuentas Auth existentes y conserva los perfiles previos.
--- Ejecutar todas las veces que sea necesario al incorporar nuevas cuentas demo.
-BEGIN;
+-- Ejecutar el bloque DO completo desde SQL Editor.
+-- Creación automática opcional: guardar en Vault los secretos siguientes:
+--   voxmi_demo_auth_admin_key: clave service_role de este proyecto.
+--   voxmi_demo_password: contraseña nueva y exclusiva para las cuentas demo.
+-- Si ambos secretos existen, se crean las cuentas faltantes con la API Admin de Auth.
+-- Sin secretos, se vinculan las cuentas que ya existen en Authentication.
+-- No se modifica la contraseña ni el rol de ninguna cuenta ya existente.
+DO $voxmi$
+DECLARE
+    perfil RECORD;
+    admin_key TEXT;
+    demo_password TEXT;
+    result_status INTEGER;
+    project_url CONSTANT TEXT := 'https://mdgrdscbohgchpfkgbxf.supabase.co';
+BEGIN
 
 CREATE TEMP TABLE voxmi_demo_profiles (
     email TEXT PRIMARY KEY,
@@ -29,6 +40,46 @@ INSERT INTO voxmi_demo_profiles VALUES
     ('trab_c_doc_c_0@demo.cl', 'Trabajador demo C', 'trabajador', '31661ac5-48f2-4672-a38c-3229e4fc8a9d', NULL),
     ('trab_d_tie_d_0@demo.cl', 'Trabajador demo D', 'trabajador', 'bfe7e03e-0092-4d31-abcd-bfe69ad8f947', NULL),
     ('trab_e_pla_e_0@demo.cl', 'Trabajador demo E', 'trabajador', 'f38c2952-b6cb-4de9-8202-525014414a76', NULL);
+
+-- Llamadas a la API oficial de Auth, usando secretos de Vault en el servidor.
+IF to_regclass('vault.decrypted_secrets') IS NOT NULL THEN
+    SELECT decrypted_secret INTO admin_key FROM vault.decrypted_secrets WHERE name = 'voxmi_demo_auth_admin_key';
+    SELECT decrypted_secret INTO demo_password FROM vault.decrypted_secrets WHERE name = 'voxmi_demo_password';
+END IF;
+
+IF admin_key IS NOT NULL AND demo_password IS NOT NULL THEN
+    CREATE EXTENSION IF NOT EXISTS http WITH SCHEMA extensions;
+    FOR perfil IN
+        SELECT m.* FROM voxmi_demo_profiles m
+        WHERE NOT EXISTS (SELECT 1 FROM auth.users a WHERE lower(a.email) = m.email)
+          AND (m.organizacion_id IS NULL OR EXISTS (SELECT 1 FROM public.organizacion o WHERE o.id = m.organizacion_id AND o.rut LIKE 'DEMO-VOXMI-%'))
+          AND (m.oal_id IS NULL OR EXISTS (SELECT 1 FROM public.oal o WHERE o.id = m.oal_id))
+    LOOP
+        BEGIN
+            SELECT status INTO result_status
+            FROM extensions.http((
+                'POST', project_url || '/auth/v1/admin/users',
+                CASE WHEN admin_key LIKE 'sb_secret_%' THEN
+                    ARRAY[extensions.http_header('apikey', admin_key)]
+                ELSE
+                    ARRAY[extensions.http_header('apikey', admin_key), extensions.http_header('Authorization', 'Bearer ' || admin_key)]
+                END,
+                'application/json',
+                jsonb_build_object('email', perfil.email, 'password', demo_password,
+                    'email_confirm', true, 'user_metadata', jsonb_build_object('nombre', perfil.nombre))::text
+            )::extensions.http_request);
+            IF result_status BETWEEN 200 AND 299 THEN
+                RAISE NOTICE 'Auth creado: %', perfil.email;
+            ELSE
+                RAISE NOTICE 'Auth pendiente: % (HTTP %)', perfil.email, result_status;
+            END IF;
+        EXCEPTION WHEN OTHERS THEN
+            RAISE NOTICE 'Auth pendiente: % (error de conexión)', perfil.email;
+        END;
+    END LOOP;
+ELSE
+    RAISE NOTICE 'Sin secretos de creación automática; se vincularán las cuentas Auth existentes.';
+END IF;
 
 INSERT INTO public.usuario (id, email, nombre, password_hash, rol_id, organizacion_id, oal_id, activo, created_at, updated_at)
 SELECT a.id::text, a.email, m.nombre, '!supabase-auth', r.id, m.organizacion_id,
@@ -83,7 +134,7 @@ WHERE m.rol = 'trabajador'
 ON CONFLICT DO NOTHING;
 
 -- Resultado: confirma los perfiles vinculados e identifica las cuentas pendientes.
-SELECT m.email, m.rol, m.nombre,
+FOR perfil IN SELECT m.email, m.rol, m.nombre,
        CASE WHEN a.id IS NULL THEN 'Crear en Supabase Auth'
             WHEN a.email_confirmed_at IS NULL THEN 'Confirmar correo en Supabase Auth'
             WHEN u.id IS NULL THEN 'Pendiente de vinculación'
@@ -95,6 +146,17 @@ FROM voxmi_demo_profiles m
 LEFT JOIN auth.users a ON lower(a.email) = m.email
 LEFT JOIN public.usuario u ON u.id = a.id::text
 LEFT JOIN public.rol r ON r.nombre = m.rol
-ORDER BY m.rol, m.email;
+ORDER BY m.rol, m.email
+LOOP
+    RAISE NOTICE '% | % | %', perfil.email, perfil.rol, perfil.estado;
+END LOOP;
+END;
+$voxmi$;
 
-COMMIT;
+-- Esta consulta se puede ejecutar por separado: usa las tablas permanentes.
+SELECT u.email, r.nombre AS rol, u.nombre, o.razon_social AS empresa, u.activo
+FROM public.usuario u
+JOIN public.rol r ON r.id = u.rol_id
+LEFT JOIN public.organizacion o ON o.id = u.organizacion_id
+WHERE u.oal_id = 'voxmi-oal' OR o.rut LIKE 'DEMO-VOXMI-%'
+ORDER BY r.nombre, u.email;
