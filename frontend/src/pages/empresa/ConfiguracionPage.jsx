@@ -6,7 +6,7 @@ import { CargaCEALModal } from '@/components/normativo/CargaCEALModal'
 import { CargaLicenciasModal } from '@/components/normativo/CargaLicenciasModal'
 import { cn } from '@/lib/utils'
 import { Building2, FileText, ClipboardList, Settings, Users } from 'lucide-react'
-import { CargaTrabajadores } from '@/components/normativo/CargaTrabajadores'
+import { CargaTrabajadores } from '@/components/abm/CargaTrabajadores'
 
 
 const TABS = [
