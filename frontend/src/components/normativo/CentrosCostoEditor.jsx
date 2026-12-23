@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { api, centrosCostoAPI } from '@/lib/api' // Importar centrosCostoAPI
+import api, { centrosCostoAPI } from '@/lib/api'
 import { QK } from '@/constants/queryKeys'
 import { useAuthStore } from '@/lib/store'
 import { Skeleton } from '@/components/ui/skeleton'

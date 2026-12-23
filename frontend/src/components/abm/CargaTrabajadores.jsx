@@ -81,7 +81,7 @@ export function CargaTrabajadores({ organizacionId }) {
       if (error instanceof z.ZodError) {
         toast({
           title: 'Error de validación',
-          description: error.errors.map(e => e.message).join(', '),
+          description: error.issues.map(e => e.message).join(', '),
           variant: 'destructive',
         });
       } else {
@@ -103,7 +103,7 @@ export function CargaTrabajadores({ organizacionId }) {
       reader.onload = (event) => {
         try {
           const text = event.target.result;
-          const lines = text.split('\\n').filter(line => line.trim() !== '');
+          const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
           if (lines.length === 0) {
             setCsvError('El archivo CSV está vacío.');
             setCsvPreview([]);
@@ -128,12 +128,12 @@ export function CargaTrabajadores({ organizacionId }) {
               trabajadorSchema.parse(item);
               return null;
             } catch (error) {
-              return \`Fila \${index + 2}: \${error.errors.map(e => e.message).join(', ')}\`;
+              return `Fila ${index + 2}: ${error.issues.map(e => e.message).join(', ')}`;
             }
           }).filter(Boolean);
 
           if (validationErrors.length > 0) {
-            setCsvError(validationErrors.join('\\n'));
+            setCsvError(validationErrors.join('\n'));
             setCsvPreview([]); // Limpiar preview si hay errores de validación
           }
 
